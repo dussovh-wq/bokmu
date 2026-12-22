@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사업단 복무관리</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4fb3e8">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="복무관리">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--sub:light-dark(#4a5d75,#9fb3c8);--sky:#4fb3e8;--band:light-dark(#4fb3e8,#123a5c);--bandink:light-dark(#10223a,#eaf6ff);--acc:#ff7a1a;--line:light-dark(#d7e2ec,#24384f);--soft:light-dark(#f2f7fb,#10233a);--ok:light-dark(#1d7a4f,#5fd39a);--bad:light-dark(#c0392b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,"Noto Sans KR",sans-serif;font-weight:600;line-height:1.15;margin:0}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:76px;resize:vertical}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--sub)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--band);color:var(--bandink);padding:22px 0 26px}
+#top .row1{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+#top .main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end;margin-top:18px}
+#clock{font-family:Outfit,sans-serif;font-size:clamp(52px,12vw,104px);font-weight:600;line-height:1;letter-spacing:-1px}
+#today-date{font-size:18px;margin-top:6px}
+#who{font-size:15px;opacity:.85}
+.punch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.punch button{min-height:72px;font-size:20px;background:var(--bandink);color:var(--band);border-radius:12px}
+.punch button.out{background:var(--acc);color:#10223a}
+.stamp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stamp div{background:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.07));border-radius:10px;padding:10px 12px}
+.stamp b{display:block;font-family:Outfit,sans-serif;font-size:30px;font-weight:600}
+.stamp span{font-size:13px}
+.auth{background:light-dark(rgba(255,255,255,.4),rgba(255,255,255,.08));border-radius:12px;padding:16px}
+.auth .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin-top:10px}
+.auth label{color:inherit}.auth .lk{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:36px;font-weight:400}
+#install{background:var(--bandink);color:var(--band);border:0;border-radius:16px;min-height:32px;padding:2px 12px;font-size:14px;margin-left:10px}
+#logout{background:none;border:0;color:inherit;text-decoration:underline;padding:0;min-height:0;font-weight:400;margin-left:10px;font-size:14px}
+#status-msg{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;z-index:20;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#status-msg[hidden]{display:none}#status-msg.bad{background:var(--bad);color:#fff}#status-msg a{color:inherit;font-weight:700;margin-left:6px}
+@media(max-width:760px){#top .main{grid-template-columns:1fr}}
+@media(max-width:420px){.auth .g{grid-template-columns:1fr}}
+</style>
+<header id="top">
+ <div class="wrap">
+  <div class="row1"><span id="orgline">영월단상 자율상권조합 · 상권활성화사업단</span><span><span id="who">불러오는 중</span><button id="install" class="inst" hidden>앱 설치</button><button id="logout" hidden>로그아웃</button></span></div>
+  <div class="main">
+   <div>
+    <h1 style="font-size:20px;font-weight:500">사업단 복무관리</h1>
+    <div id="clock">--:--</div>
+    <div id="today-date"></div>
+   </div>
+   <div>
+    <div id="punch-area">
+     <div class="stamp"><div><span>출근</span><b id="st-in">--:--</b></div><div><span>퇴근</span><b id="st-out">--:--</b></div></div>
+     <div class="punch"><button id="btn-in" disabled>출근</button><button id="btn-out" class="out" disabled>퇴근</button></div>
+     <div class="note" id="today-flag" style="color:inherit;opacity:.85;margin-top:8px"></div>
+    </div>
+    <form id="login" class="auth" hidden>
+     <b>로그인</b>
+     <div class="g">
+      <div><label for="lg-who">이름</label><select id="lg-who"></select></div>
+      <div><label for="lg-pin">PIN 4자리</label><input id="lg-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
+      <button style="grid-column:1/-1">로그인</button>
+     </div>
+     <button type="button" class="lk" id="to-reg">처음이신가요? 등록하기</button>
+    </form>
+    <form id="reg" class="auth" hidden>
+     <b>처음 등록</b> <span class="note" style="color:inherit">가입코드는 사업단장이나 담당자에게 받습니다.</span>
+     <div class="g">
+      <div><label for="rg-code">가입코드</label><input id="rg-code" inputmode="numeric" required></div>
+      <div><label for="rg-name">성명</label><input id="rg-name" required autocomplete="name"></div>
+      <div><label for="rg-pos">직위·담당</label><input id="rg-pos" placeholder="예: 사업기획·운영 담당" required></div>
+      <div><label for="rg-pin">PIN 4자리(직접 정함)</label><input id="rg-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></div>
+      <button style="grid-column:1/-1">등록하고 시작</button>
+     </div>
+     <button type="button" class="lk" id="to-login">이미 등록했어요. 로그인하기</button>
+    </form>
+   </div>
+  </div>
+  <div id="status-msg" role="status" hidden><span id="st-t"></span><a id="st-a" target="_blank" rel="noopener" hidden>드라이브에서 열기</a></div>
+ </div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 14px;color:var(--sub);text-decoration:none;border-bottom:3px solid transparent;font-weight:500}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--sky)}
+nav i{font-style:normal;background:var(--acc);color:#10223a;border-radius:10px;font-size:12px;padding:0 7px;line-height:20px}
+nav i:empty{display:none}
+</style>
+<nav id="nav" hidden><div class="wrap" id="tabs">
+ <a href="#today">내 현황</a>
+ <a href="#work">근무상황부</a>
+ <a href="#leave">휴가·외출</a>
+ <a href="#trip">출장·정산</a>
+ <a href="#hours">투입시간</a>
+ <a href="#inbox">결재함 <i id="ib-count"></i></a>
+ <a href="#setup">설정</a>
+</div></nav>
+
+<style>
+main{padding:24px 0 56px}
+.view{display:none}.view.on{display:block}
+.view h2{font-size:28px;margin-bottom:6px}
+.lead{color:var(--sub);margin:0 0 20px;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{font-size:19px;margin-bottom:12px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fg .w{grid-column:1/-1}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:0 0 16px}
+.bar>div{flex:1 1 160px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:500;background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.off td{color:var(--sub);background:light-dark(#fafcfe,#0d1d31)}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
+.chip{display:inline-block;font-size:12px;border-radius:10px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.chip.s{border-color:var(--acc);color:var(--acc)}.chip.y{border-color:var(--ok);color:var(--ok)}.chip.r{border-color:var(--bad);color:var(--bad)}
+.warn{color:var(--bad);font-size:13px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.tot div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.tot b{display:block;font-family:Outfit,sans-serif;font-size:26px;font-weight:600}
+.tot span{font-size:13px;color:var(--sub)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.list{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.item .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:500}
+.item .d{font-size:14px;color:var(--sub);margin-top:4px}
+.item .acts button{min-height:40px;padding:6px 12px;font-size:15px}
+.calc td{border:0;padding:4px 0}.calc tr.sum td{border-top:2px solid var(--ink);font-weight:700;padding-top:8px}
+.big{font-family:Outfit,sans-serif;font-size:34px;font-weight:600}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+@media(max-width:520px){.fg{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<main class="wrap" id="main" hidden>
+
+ <section class="view" id="v-today">
+  <h2>내 현황</h2>
+  <p class="lead">이번 달 근무 합계와 내가 올린 신청의 처리 상태입니다. 승인된 건은 각 화면에서 결재용 서식(.docx)으로 내려받습니다.</p>
+  <div class="tot" id="my-tot"></div>
+  <div class="cols">
+   <div><h3 style="font-size:19px;margin-bottom:10px">휴가·외출</h3><div class="list" id="my-leave"></div></div>
+   <div><h3 style="font-size:19px;margin-bottom:10px">출장·정산</h3><div class="list" id="my-trip"></div></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-work">
+  <h2>근무상황부 <span class="note">서식 05</span></h2>
+  <p class="lead">출퇴근 버튼으로 찍힌 시각이 자동으로 쌓입니다. 빠뜨린 날이나 잘못 찍힌 시각은 해당 줄을 눌러 고치면 '수기'로 표시되어 확인자가 알 수 있습니다. 승인된 휴가와 출장은 근태란에 자동으로 들어갑니다.</p>
+  <div class="bar">
+   <div><label for="w-month">기록 월</label><input type="month" id="w-month"></div>
+   <div><label for="w-mem">직원</label><select id="w-mem"></select></div>
+   <button id="w-doc" class="ghost">서식 05 내려받기 (.docx)</button>
+   <button id="w-okall" class="ghost" hidden>이번 달 일괄 확인</button>
+  </div>
+  <div class="tot" id="w-tot"></div>
+  <form class="card" id="w-edit" hidden style="margin-bottom:16px">
+   <h3 id="we-title">기록 수정</h3>
+   <div class="fg" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div><label for="we-in">출근</label><input type="time" id="we-in"></div>
+    <div><label for="we-out">퇴근</label><input type="time" id="we-out"></div>
+    <div><label for="we-brk">휴게(분)</label><input type="number" id="we-brk" min="0" step="10" value="60"></div>
+    <div class="w"><label for="we-note">근태·외근·주요업무</label><input id="we-note" placeholder="예: 덕포리 상인 간담회 준비, 현장 점검"></div>
+   </div>
+   <div class="acts"><button>저장</button><button type="button" class="ghost" id="we-cancel">닫기</button></div>
+  </form>
+  <div class="scroll"><table class="stack" id="w-table"><thead><tr><th>일자</th><th>출근</th><th>퇴근</th><th class="n">휴게</th><th class="n">근무</th><th class="n">시간외</th><th>근태·외근·출장 / 주요업무</th><th>확인</th></tr></thead><tbody></tbody></table></div>
+ </section>
+
+ <section class="view" id="v-leave">
+  <h2>휴가·외출 신청 <span class="note">서식 06</span></h2>
+  <p class="lead">신청하면 결재함에 올라가고, 승인되면 근무상황부 근태란에 자동으로 표시됩니다. 사유는 필요한 범위에서만 적습니다.</p>
+  <div class="cols">
+   <form class="card" id="lv-form">
+    <h3>새 신청</h3>
+    <div class="fg">
+     <div><label for="lv-kind">구분</label><select id="lv-kind"><option>연차</option><option>반차</option><option>병가</option><option>기타휴가</option><option>외출·조퇴</option><option>기타</option></select></div>
+     <div><label for="lv-amt">일수·시간</label><div style="display:flex;gap:6px"><input type="number" id="lv-amt" min="0" step="0.5" value="1"><select id="lv-unit" style="width:90px"><option>일</option><option>시간</option></select></div></div>
+     <div><label for="lv-sd">시작일</label><input type="date" id="lv-sd" required></div>
+     <div><label for="lv-st">시작 시각</label><input type="time" id="lv-st" value="09:00"></div>
+     <div><label for="lv-ed">종료일</label><input type="date" id="lv-ed" required></div>
+     <div><label for="lv-et">종료 시각</label><input type="time" id="lv-et" value="18:00"></div>
+     <div class="w"><label for="lv-reason">신청 사유</label><input id="lv-reason" placeholder="예: 개인 사유"></div>
+     <div><label for="lv-hand">업무 인수인계 / 대행자</label><input id="lv-hand"></div>
+     <div><label for="lv-contact">연락처(필요 시)</label><input id="lv-contact" inputmode="tel"></div>
+     <div class="w"><label for="lv-att">첨부서류(필요 시)</label><input id="lv-att" placeholder="예: 진단서 사본"></div>
+    </div>
+    <div class="acts"><button>신청</button></div>
+   </form>
+   <div><h3 style="font-size:19px;margin-bottom:10px" id="lv-list-title">신청 내역</h3><div class="list" id="lv-list"></div></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-trip">
+  <h2>출장 신청 · 복명 · 여비 정산 <span class="note">서식 07·08</span></h2>
+  <p class="lead">출장 구분과 거리·시간을 넣으면 운영규정 제30조 기준으로 예상 여비가 계산됩니다. 승인된 출장은 다녀온 뒤 같은 건에서 복명서와 여비정산서를 작성합니다.</p>
+  <div class="cols">
+   <form class="card" id="tr-form">
+    <h3>출장 신청</h3>
+    <div class="fg">
+     <div><label for="tr-proj">사업명·재원</label><select id="tr-proj"></select></div>
+     <div><label for="tr-kind">출장구분</label><select id="tr-kind"><option>시내</option><option selected>시외</option><option>국외</option></select></div>
+     <div class="w"><label for="tr-purpose">출장 목적</label><input id="tr-purpose" required placeholder="예: 강원지방중기청 사업 점검 협의"></div>
+     <div><label for="tr-place">장소·방문기관</label><input id="tr-place" required></div>
+     <div><label for="tr-comp">동행자</label><input id="tr-comp"></div>
+     <div><label for="tr-sd">출발일</label><input type="date" id="tr-sd" required></div>
+     <div><label for="tr-st">출발 시각</label><input type="time" id="tr-st" value="09:00"></div>
+     <div><label for="tr-ed">복귀일</label><input type="date" id="tr-ed" required></div>
+     <div><label for="tr-et">복귀 시각</label><input type="time" id="tr-et" value="18:00"></div>
+     <div><label for="tr-trans">교통수단</label><select id="tr-trans"><option>대중교통</option><option>자가용</option><option>임차 차량</option><option>기타</option></select></div>
+     <div><label for="tr-dist">왕복 거리(km)</label><input type="number" id="tr-dist" min="0" step="0.1" inputmode="decimal"></div>
+     <div data-k="시내"><label for="tr-hrs">출장 시간(시간)</label><input type="number" id="tr-hrs" min="0" step="0.5" inputmode="decimal"></div>
+     <div data-k="시외"><label for="tr-area">숙박 지역</label><select id="tr-area"><option>그 외</option><option>광역시</option><option>서울</option></select></div>
+     <div data-t="자가용"><label for="tr-fuel">유종</label><select id="tr-fuel"><option>휘발유</option><option>경유</option><option>LPG</option></select></div>
+     <div data-t="자가용"><label for="tr-price">출발일 유가(원/L)</label><input type="number" id="tr-price" min="0" inputmode="numeric" placeholder="오피넷 기준"></div>
+     <div data-t="대중교통 기타" data-k2="시외 국외"><label for="tr-fare">예상 교통비 실비(원)</label><input type="number" id="tr-fare" min="0" inputmode="numeric"></div>
+     <div data-k2="시외 국외"><label for="tr-etc">통행료·주차료 등(원)</label><input type="number" id="tr-etc" min="0" inputmode="numeric"></div>
+     <div class="w"><label for="tr-sched">주요 일정 및 업무</label><textarea id="tr-sched"></textarea></div>
+     <div class="w"><label for="tr-task">관련 사업·과업</label><input id="tr-task"></div>
+    </div>
+    <div class="card" style="margin-top:14px;background:var(--soft);border:0">
+     <div class="note">예상 여비</div>
+     <div class="big" id="tr-sum">0원</div>
+     <table class="calc" id="tr-calc"></table>
+     <div class="note" id="tr-hint"></div>
+    </div>
+    <div class="acts"><button>신청</button></div>
+   </form>
+   <div>
+    <h3 style="font-size:19px;margin-bottom:10px" id="tr-list-title">출장 내역</h3>
+    <div class="list" id="tr-list"></div>
+    <form class="card" id="rp-form" hidden style="margin-top:16px">
+     <h3 id="rp-title">복명서 및 여비 정산</h3>
+     <div class="fg">
+      <div class="w"><label for="rp-result">출장 결과 및 협의사항</label><textarea id="rp-result" required></textarea></div>
+      <div class="w"><label for="rp-follow">후속조치 / 담당자</label><input id="rp-follow"></div>
+     </div>
+     <div class="scroll" style="margin-top:12px"><table id="rp-table">
+      <thead><tr><th>항목</th><th class="n">청구액</th><th class="n">기지급·타기관 부담</th><th class="n">정산액</th></tr></thead>
+      <tbody>
+       <tr><td>교통비</td><td><input type="number" id="rp-c-tr" min="0" inputmode="numeric"></td><td><input type="number" id="rp-p-tr" min="0" value="0" inputmode="numeric"></td><td class="n" id="rp-s-tr"></td></tr>
+       <tr><td>일비</td><td><input type="number" id="rp-c-pd" min="0" inputmode="numeric"></td><td><input type="number" id="rp-p-pd" min="0" value="0" inputmode="numeric"></td><td class="n" id="rp-s-pd"></td></tr>
+       <tr><td>식비</td><td><input type="number" id="rp-c-ml" min="0" inputmode="numeric"></td><td><input type="number" id="rp-p-ml" min="0" value="0" inputmode="numeric"></td><td class="n" id="rp-s-ml"></td></tr>
+       <tr><td>숙박·기타</td><td><input type="number" id="rp-c-lg" min="0" inputmode="numeric"></td><td><input type="number" id="rp-p-lg" min="0" value="0" inputmode="numeric"></td><td class="n" id="rp-s-lg"></td></tr>
+      </tbody>
+     </table></div>
+     <div class="warn" id="rp-warn"></div>
+     <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="note">첨부증빙</legend>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 18px">
+       <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="rp-e1" style="width:20px;min-height:20px"> 출장명령·승인자료</label>
+       <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="rp-e2" style="width:20px;min-height:20px"> 영수증</label>
+       <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="rp-e3" style="width:20px;min-height:20px"> 결과자료</label>
+       <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="rp-e4" style="width:20px;min-height:20px"> 기타</label>
+      </div>
+     </fieldset>
+     <p style="margin:12px 0 0"><span class="note">정산 차액</span> <b class="big" id="rp-diff" style="font-size:26px">0원</b></p>
+     <div class="acts"><button>복명·정산 제출</button><button type="button" class="ghost" id="rp-cancel">닫기</button></div>
+    </form>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-hours">
+  <h2>사업별 업무·투입시간 <span class="note">서식 09</span></h2>
+  <p class="lead">하루에 어느 사업 일을 몇 시간 했는지 남깁니다. 같은 날 근무상황부의 근무시간을 넘거나 근무기록이 없는 날은 빨간 글씨로 표시되어, 인건비를 사업별로 나눌 때 중복 청구를 막아 줍니다.</p>
+  <div class="bar">
+   <div><label for="h-month">기록 월</label><input type="month" id="h-month"></div>
+   <div><label for="h-mem">직원</label><select id="h-mem"></select></div>
+   <button id="h-doc" class="ghost">서식 09 내려받기 (.docx)</button>
+  </div>
+  <form class="card" id="h-form" style="margin-bottom:18px">
+   <div class="fg" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+    <div><label for="h-date">일자</label><input type="date" id="h-date" required></div>
+    <div><label for="h-proj">사업명·재원</label><select id="h-proj"></select></div>
+    <div><label for="h-s">시작</label><input type="time" id="h-s" required value="09:00"></div>
+    <div><label for="h-e">종료</label><input type="time" id="h-e" required value="12:00"></div>
+    <div style="align-self:end"><button style="width:100%">추가</button></div>
+    <div class="w"><label for="h-task">실제 수행업무</label><input id="h-task" required placeholder="예: 상인회 간담회 자료 작성"></div>
+   </div>
+  </form>
+  <div class="scroll"><table class="stack" id="h-table"><thead><tr><th>일자</th><th>사업명·재원</th><th>실제 수행업무</th><th>시작·종료</th><th class="n">투입시간</th><th></th></tr></thead><tbody></tbody></table></div>
+  <h3 style="font-size:19px;margin:24px 0 10px">사업별 집계 및 배분</h3>
+  <div class="bar"><div style="max-width:280px"><label for="h-pay">해당 월 인건비(원, 계산용·저장 안 함)</label><input type="number" id="h-pay" min="0" inputmode="numeric"></div></div>
+  <div class="scroll"><table id="h-agg"><thead><tr><th>사업명·재원</th><th class="n">누적시간</th><th class="n">배분율</th><th class="n">배분액(원)</th></tr></thead><tbody></tbody></table></div>
+ </section>
+
+ <section class="view" id="v-inbox">
+  <h2>결재함</h2>
+  <p class="lead" id="ib-lead">승인권자에게 올라온 신청입니다. 앱 승인은 처리 기록이고, 정산 증빙은 내려받은 서식에 서명을 받아 보관합니다.</p>
+  <div class="list" id="ib-list"></div>
+ </section>
+
+ <section class="view" id="v-setup">
+  <h2>설정</h2>
+  <p class="lead">서식에 들어갈 조합·사업단 이름, 사업 목록, 승인권자, 가입코드는 승인권자가 정합니다. 모든 기록은 조합 구글 시트에 저장됩니다.</p>
+  <div class="cols">
+   <form class="card" id="s-form">
+    <h3>기본 정보</h3>
+    <div class="fg">
+     <div class="w"><label for="s-org">조합명</label><input id="s-org"></div>
+     <div class="w"><label for="s-unit">사업단명</label><input id="s-unit"></div>
+    </div>
+    <h3 style="margin-top:18px">사업 목록</h3>
+    <div class="list" id="s-projs"></div>
+    <div class="fg" style="margin-top:10px">
+     <div><label for="s-pname">사업명</label><input id="s-pname" placeholder="예: 지역상권활력지원사업"></div>
+     <div><label for="s-pfund">재원</label><input id="s-pfund" placeholder="예: 국비·군비"></div>
+    </div>
+    <div class="acts"><button type="button" class="ghost" id="s-padd">사업 추가</button></div>
+    <h3 style="margin-top:18px">승인권자</h3>
+    <div class="list" id="s-appr"></div>
+    <div class="fg" style="margin-top:14px"><div><label for="s-join">가입코드(숫자 4~8자리)</label><input id="s-join" inputmode="numeric"></div></div>
+    <div class="acts"><button>설정 저장</button></div>
+   </form>
+   <form class="card" id="me-form">
+    <h3>내 정보</h3>
+    <div class="fg">
+     <div><label for="me-name">성명</label><input id="me-name" required></div>
+     <div><label for="me-pos">직위·담당</label><input id="me-pos" required></div>
+     <div><label for="me-pin">새 PIN(바꿀 때만)</label><input id="me-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div>
+    </div>
+    <div class="acts"><button>저장</button></div>
+    <p class="note" style="margin-top:16px">여비 기준: 시내 왕복 2km 초과 20,000원/일(4시간 미만 10,000원, 1일 1회), 시외 일비·식비 각 25,000원/일, 숙박 1박 한도 서울 100,000원·광역시 80,000원·그 외 70,000원, 자가용 기준연비 휘발유 11.57·경유 12.12·LPG 8.52km/L. 운영규정 제30조 기준입니다.</p>
+    <div id="s-mem-box" hidden>
+     <h3 style="margin-top:22px">PIN 초기화</h3>
+     <p class="note">PIN을 잊은 직원에게 새 PIN을 정해 주고 알려 줍니다.</p>
+     <div class="list" id="s-mem"></div>
+    </div>
+   </form>
+  </div>
+ </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>Math.round(+n||0).toLocaleString('ko-KR');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const dayDiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const mins=t=>{if(!t)return null;const[a,b]=String(t).split(':').map(Number);return a*60+b};
+const hfmt=m=>m==null?'':(Math.floor(m/60)+':'+pad(Math.round(m%60)));
+const WD='일월화수목금토';
+const dot=s=>s?String(s).replace(/-/g,'. ')+'.':'';
+const LODGE={'서울':100000,'광역시':80000,'그 외':70000};
+const EFF={'휘발유':11.57,'경유':12.12,'LPG':8.52};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+const S={tok:store.get('bm_tok'),me:null,uid:null,members:{},cfg:{org:'',unit:'',projects:[],joinCode:''},todayStr:null,today:null,att:{},leaves:[],trips:[],hrs:[],
+ month:ymd(new Date()).slice(0,7),wMem:null,hMem:null,editDate:null,rpTrip:null,draftProjs:null,draftAppr:null,busy:0,view:'today'};
+const TODAY=()=>S.todayStr||ymd(new Date());
+const me=()=>S.me;
+const nameOf=u=>S.members[u]?.name||'미등록';
+const posOf=u=>S.members[u]?.pos||'';
+const isAppr=()=>!!S.me?.approver;
+const projLabel=p=>p?(p.name+(p.fund?' ('+p.fund+')':'')):'';
+function setHTML(el,h){if(el.__h!==h){el.innerHTML=h;el.__h=h}}
+function setText(el,t){if(el.textContent!==t)el.textContent=t}
+let msgT=0;
+function msg(t,bad,url){const m=$('status-msg');$('st-t').textContent=t||'';const a=$('st-a');
+ if(url&&/^https:\/\//.test(url)){a.href=url;a.hidden=false}else a.hidden=true;
+ m.hidden=!t;m.classList.toggle('bad',!!bad);clearTimeout(msgT);if(t)msgT=setTimeout(()=>{m.hidden=true},url?12000:bad?9000:4500)}
+
+/* ---------- 서버 호출 ---------- */
+const API=String(window.API_URL||'').trim();
+async function call(fn,...args){
+ if(window.google?.script?.run)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API))throw new Error('config.js에 웹앱 주소가 들어 있지 않습니다. 관리자에게 알려 주세요.');
+ let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),redirect:'follow'})}catch(e){throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
+ let j;try{j=await r.json()}catch(e){throw new Error('서버 응답을 읽지 못했습니다. 배포 설정(액세스 권한: 모든 사용자)을 확인해 주세요.')}
+ if(!j.ok)throw new Error(j.error||'오류');return j.data}
+const errText=e=>String(e?.message||e||'오류').replace(/^(Exception|Error):\s*/,'');
+async function run(fn,...args){
+ S.busy++;document.body.style.cursor='progress';
+ try{const p=await call(fn,S.tok,...args);if(p&&p.me)apply(p);return p}
+ catch(e){const t=errText(e);if(t.includes('LOGIN')){signOut('다시 로그인해 주세요.')}else msg(t,1);throw e}
+ finally{S.busy--;if(!S.busy)document.body.style.cursor=''}
+}
+function apply(p){
+ S.me=p.me;S.uid=p.me.id;S.members={};for(const m of p.members)S.members[m.id]=m;S.cfg=p.cfg;S.todayStr=p.today;S.today=p.todayRec;S.month=p.month;
+ S.att={};for(const a of p.att)S.att[a.uid+'|'+a.date]=a;S.leaves=p.leaves;S.trips=p.trips;S.hrs=p.hrs;if(S.view!=='setup'||p.__fresh){S.draftProjs=null;S.draftAppr=null}
+ showApp(true);renderAll();
+}
+function showApp(on){$('nav').hidden=!on;$('main').hidden=!on;$('punch-area').hidden=!on;$('logout').hidden=!on;if(on){$('login').hidden=true;$('reg').hidden=true}}
+
+/* ---------- 로그인·등록 ---------- */
+async function showLogin(){
+ showApp(false);$('who').textContent='로그인이 필요합니다';
+ try{const p=await call('pub');$('orgline').textContent=(p.org||'')+' · '+(p.unit||'');
+  $('lg-who').innerHTML=p.members.length?p.members.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+' · '+esc(m.pos)+'</option>').join(''):'<option value="">등록된 직원이 없습니다</option>';
+  const last=store.get('bm_uid');if(last&&p.members.some(m=>m.id===last))$('lg-who').value=last;
+  if(p.members.length){$('login').hidden=false;$('reg').hidden=true}else{$('login').hidden=true;$('reg').hidden=false}
+ }catch(e){msg('시트를 불러오지 못했습니다. 관리자에게 설치 상태를 확인해 주세요. ('+errText(e)+')',1)}
+}
+function signOut(t){S.tok=null;store.set('bm_tok',null);S.me=null;if(t)msg(t,1);showLogin()}
+$('to-reg').onclick=()=>{$('login').hidden=true;$('reg').hidden=false;$('rg-code').focus()};
+$('to-login').onclick=()=>{$('reg').hidden=true;$('login').hidden=false};
+$('login').onsubmit=async e=>{e.preventDefault();const uid=$('lg-who').value,pin=$('lg-pin').value;if(!uid)return;
+ try{S.tok=await call('login',uid,pin);store.set('bm_tok',S.tok);store.set('bm_uid',uid);$('lg-pin').value='';await run('data',S.month);msg('어서 오세요.')}catch(er){msg(errText(er),1)}};
+$('reg').onsubmit=async e=>{e.preventDefault();
+ try{S.tok=await call('register',$('rg-code').value,$('rg-name').value,$('rg-pos').value,$('rg-pin').value);store.set('bm_tok',S.tok);$('rg-pin').value='';await run('data',S.month);store.set('bm_uid',S.uid);msg('등록했습니다. PIN은 다음 로그인 때 씁니다.')}catch(er){msg(errText(er),1)}};
+$('logout').onclick=async()=>{try{await call('logout',S.tok)}catch(e){}signOut()};
+
+/* ---------- 시계·출퇴근 ---------- */
+function tick(){const d=new Date();$('clock').textContent=hm(d);$('today-date').textContent=d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일'}
+tick();setInterval(tick,15000);
+function renderTop(){
+ const c=S.cfg;setText($('orgline'),c.org+' · '+c.unit);const m=me();
+ setText($('who'),m?m.name+' · '+m.pos+(isAppr()?' · 승인권자':''):'');
+ const a=S.today;setText($('st-in'),a?.in||'--:--');setText($('st-out'),a?.out||'--:--');
+ $('btn-in').disabled=!m||!!a?.in;$('btn-out').disabled=!m||!a?.in;
+ setText($('btn-out'),a?.out?'퇴근 다시 찍기':'퇴근');
+ const f=m?dayFlags(S.uid,TODAY()):'';setText($('today-flag'),f?'오늘 일정: '+f:'');
+}
+async function punch(k){try{await run('punch',k,S.month);msg((k==='in'?'출근 ':'퇴근 ')+(S.today?.[k]||'')+' 기록했습니다.')}catch(e){}}
+$('btn-in').onclick=()=>punch('in');$('btn-out').onclick=()=>punch('out');
+
+/* ---------- 공통 ---------- */
+const covers=(x,d)=>x.sd<=d&&d<=x.ed;
+const overlap=(list,u,sd,ed)=>list.some(x=>x.uid===u&&x.status!=='반려'&&x.sd<=ed&&sd<=x.ed);
+function dayFlags(u,d){const out=[];
+ for(const l of S.leaves)if(l.uid===u&&l.status!=='반려'&&covers(l,d))out.push(l.kind+(l.status==='신청'?'(신청중)':''));
+ for(const t of S.trips)if(t.uid===u&&t.status!=='반려'&&covers(t,d))out.push('출장('+t.place+')'+(t.status==='신청'?'(신청중)':''));
+ return out.join(', ')}
+function workMin(a){if(!a||!a.in||!a.out)return null;const w=mins(a.out)-mins(a.in)-(+a.brk||0);return w>0?w:0}
+function otMin(a,d){const w=workMin(a);if(w==null)return null;const wd=pd(d).getDay();if(wd===0||wd===6)return w;return Math.max(0,w-480)}
+function monthDays(ym){const[y,m]=ym.split('-').map(Number);const n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>y+'-'+pad(m)+'-'+pad(i+1))}
+function chip(s){return '<span class="chip '+(s==='승인'?'y':s==='반려'?'r':'s')+'">'+esc(s)+'</span>'}
+function fillMemSel(sel,cur){
+ const ids=isAppr()?Object.keys(S.members).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),'ko')):(S.uid?[S.uid]:[]);
+ const want=ids.includes(cur)?cur:(ids.includes(S.uid)?S.uid:ids[0]);
+ const html=ids.map(u=>'<option value="'+esc(u)+'">'+esc(nameOf(u))+'</option>').join('');
+ if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}
+ if(want)sel.value=want;return want||null}
+function fillProjSel(sel){
+ const ps=S.cfg.projects||[];const html=ps.length?ps.map(p=>'<option value="'+esc(p.name)+'">'+esc(projLabel(p))+'</option>').join(''):'<option value="">설정에서 사업을 등록하세요</option>';
+ if(sel.dataset.h!==html){const v=sel.value;sel.innerHTML=html;sel.dataset.h=html;if([...sel.options].some(o=>o.value===v))sel.value=v}}
+
+/* ---------- 내 현황 ---------- */
+function renderToday(){
+ const u=S.uid;if(!u)return;let days=0,work=0,ot=0;
+ for(const d of monthDays(S.month)){const a=S.att[u+'|'+d];const w=workMin(a);if(w!=null){days++;work+=w;ot+=otMin(a,d)}}
+ const lv=S.leaves.filter(l=>l.uid===u&&l.status==='승인'&&l.sd.slice(0,7)===S.month).length;
+ const tp=S.trips.filter(t=>t.uid===u&&t.status==='승인'&&t.sd.slice(0,7)===S.month).length;
+ setHTML($('my-tot'),[[days+'일',S.month.replace('-','.')+' 근무일'],[hfmt(work),'총 근무시간'],[hfmt(ot),'시간외·휴일'],[lv+'건','승인된 휴가'],[tp+'건','승인된 출장']].map(([b,s])=>'<div><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join(''));
+ const ml=S.leaves.filter(l=>l.uid===u).sort((a,b)=>b.created.localeCompare(a.created)).slice(0,6);
+ setHTML($('my-leave'),ml.length?ml.map(l=>'<div class="item"><div class="h"><span>'+esc(l.kind)+' · '+esc(dot(l.sd))+(l.ed!==l.sd?' ~ '+esc(dot(l.ed)):'')+'</span>'+chip(l.status)+'</div>'+(l.memo?'<div class="d">처리 의견: '+esc(l.memo)+'</div>':'')+'</div>').join(''):'<p class="note">아직 신청한 휴가·외출이 없습니다.</p>');
+ const mt=S.trips.filter(t=>t.uid===u).sort((a,b)=>b.created.localeCompare(a.created)).slice(0,6);
+ setHTML($('my-trip'),mt.length?mt.map(t=>'<div class="item"><div class="h"><span>'+esc(t.place)+' · '+esc(dot(t.sd))+'</span>'+chip(t.status)+'</div><div class="d">'+esc(t.purpose)+(t.status==='승인'?' · 복명·정산 '+(t.rep?esc(t.rep.status):'미작성'):'')+'</div></div>').join(''):'<p class="note">아직 신청한 출장이 없습니다.</p>');
+}
+
+/* ---------- 근무상황부 (서식 05) ---------- */
+function renderWork(){
+ $('w-month').value=S.month;S.wMem=fillMemSel($('w-mem'),S.wMem);const u=S.wMem;
+ const tb=$('w-table').tBodies[0];$('w-okall').hidden=!isAppr();
+ if(!u){setHTML(tb,'<tr><td colspan="8" class="note">등록된 직원이 없습니다.</td></tr>');setHTML($('w-tot'),'');return}
+ const today=TODAY();let days=0,work=0,ot=0,ok=0,rec=0,manual=0;const rows=[];
+ for(const d of monthDays(S.month)){
+  if(d>today)break;
+  const a=S.att[u+'|'+d],wd=pd(d).getDay(),off=wd===0||wd===6,fl=dayFlags(u,d);
+  if(off&&!a&&!fl)continue;
+  const w=workMin(a),o=otMin(a,d);if(w!=null){days++;work+=w;ot+=o}if(a){rec++;if(a.ok)ok++;if(a.manual)manual++}
+  const note=[fl,a?.note].filter(Boolean).join(' / ');const canEdit=u===S.uid||isAppr();
+  const okCell=a?(isAppr()?'<input type="checkbox" data-ok="'+esc(a.id)+'" aria-label="'+esc(d)+' 확인" style="width:22px;min-height:22px"'+(a.ok?' checked':'')+'>':(a.ok?'<span class="chip y">확인</span>':'')):'';
+  rows.push('<tr class="'+(off?'off ':'')+(canEdit?'pick':'')+'" data-d="'+esc(d)+'"><td>'+esc(d.slice(5).replace('-','.'))+' ('+WD[wd]+')'+(a?.manual?' <span class="chip s">수기</span>':'')+'</td><td>'+esc(a?.in||'')+'</td><td>'+esc(a?.out||'')+'</td><td class="n">'+(a?esc(a.brk)+'분':'')+'</td><td class="n">'+hfmt(w)+'</td><td class="n">'+(o?hfmt(o):'')+'</td><td>'+esc(note)+'</td><td>'+okCell+'</td></tr>');
+ }
+ setHTML(tb,rows.length?rows.join(''):'<tr><td colspan="8" class="note">이 달의 기록이 없습니다.</td></tr>');
+ setHTML($('w-tot'),[[days+'일','근무일'],[hfmt(work),'총 근무시간'],[hfmt(ot),'시간외·휴일'],[ok+'/'+rec,'확인 완료'],[manual+'건','수기 수정']].map(([b,s])=>'<div><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join(''));
+}
+$('w-month').onchange=e=>{if(e.target.value){S.month=e.target.value;run('data',S.month).catch(()=>{})}};
+$('w-mem').onchange=e=>{S.wMem=e.target.value;$('w-edit').hidden=true;renderWork()};
+$('w-table').addEventListener('click',async e=>{
+ const cb=e.target.closest('[data-ok]');
+ if(cb){try{await run('confirmAtt',S.wMem,[cb.dataset.ok],cb.checked,S.month)}catch(er){cb.checked=!cb.checked}return}
+ const tr=e.target.closest('tr.pick');if(!tr)return;
+ const d=tr.dataset.d,a=S.att[S.wMem+'|'+d];S.editDate=d;
+ $('we-title').textContent=nameOf(S.wMem)+' · '+dot(d)+' ('+WD[pd(d).getDay()]+') 기록 수정';
+ $('we-in').value=a?.in||'';$('we-out').value=a?.out||'';$('we-brk').value=a?a.brk:60;$('we-note').value=a?.note||'';
+ $('w-edit').hidden=false;$('we-in').focus()});
+$('we-cancel').onclick=()=>{$('w-edit').hidden=true};
+$('w-edit').onsubmit=async e=>{e.preventDefault();const d=S.editDate,u=S.wMem;if(!d||!u)return;
+ try{await run('saveAtt',u,d,{in:$('we-in').value,out:$('we-out').value,brk:+$('we-brk').value||0,note:$('we-note').value.trim()},S.month);$('w-edit').hidden=true;msg(dot(d)+' 기록을 저장했습니다.')}catch(er){}};
+$('w-okall').onclick=async()=>{try{await run('confirmAtt',S.wMem,null,true,S.month);msg(nameOf(S.wMem)+' '+S.month.replace('-','.')+' 기록을 확인했습니다.')}catch(e){}};
+
+/* ---------- 휴가·외출 (서식 06) ---------- */
+function renderLeave(){
+ const mine=!isAppr();setText($('lv-list-title'),mine?'내 신청 내역':'전체 신청 내역');
+ const ls=S.leaves.filter(l=>!mine||l.uid===S.uid).sort((a,b)=>b.sd.localeCompare(a.sd));
+ setHTML($('lv-list'),ls.length?ls.map(l=>'<div class="item"><div class="h"><span>'+esc(nameOf(l.uid))+' · '+esc(l.kind)+' '+esc(l.amt)+esc(l.unit)+'</span>'+chip(l.status)+'</div><div class="d">'+esc(dot(l.sd))+' '+esc(l.st)+' ~ '+esc(dot(l.ed))+' '+esc(l.et)+(l.reason?' · '+esc(l.reason):'')+(l.memo?'<br>처리 의견: '+esc(l.memo):'')+'</div><div class="acts"><button class="ghost" data-lvdoc="'+esc(l.id)+'">서식 06 (.docx)</button>'+(l.uid===S.uid&&l.status==='신청'?'<button class="ghost" data-lvdel="'+esc(l.id)+'">신청 취소</button>':'')+'</div></div>').join(''):'<p class="note">신청 내역이 없습니다.</p>');
+}
+$('lv-form').onsubmit=async e=>{e.preventDefault();
+ const v={kind:$('lv-kind').value,amt:+$('lv-amt').value||0,unit:$('lv-unit').value,sd:$('lv-sd').value,st:$('lv-st').value,ed:$('lv-ed').value,et:$('lv-et').value,reason:$('lv-reason').value.trim(),hand:$('lv-hand').value.trim(),contact:$('lv-contact').value.trim(),att:$('lv-att').value.trim()};
+ if(v.ed<v.sd)return msg('종료일이 시작일보다 빠릅니다.',1);
+ try{await run('addLeave',v,S.month);e.target.reset();setDefaults();msg('휴가·외출 신청을 올렸습니다.'+(overlap(S.trips,S.uid,v.sd,v.ed)?' 같은 기간에 출장 건이 있으니 일정을 확인해 주세요.':''))}catch(er){}};
+$('lv-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lvdoc){const l=S.leaves.find(x=>x.id===b.dataset.lvdoc);if(l)docLeave(l)}
+ if(b.dataset.lvdel){try{await run('delLeave',b.dataset.lvdel,S.month);msg('신청을 취소했습니다.')}catch(er){}}});
+
+/* ---------- 출장·정산 (서식 07·08, 운영규정 제30조) ---------- */
+function tripInput(){return{kind:$('tr-kind').value,sd:$('tr-sd').value,ed:$('tr-ed').value||$('tr-sd').value,trans:$('tr-trans').value,dist:+$('tr-dist').value||0,hrs:+$('tr-hrs').value||0,area:$('tr-area').value,fuel:$('tr-fuel').value,price:+$('tr-price').value||0,fare:+$('tr-fare').value||0,etc:+$('tr-etc').value||0}}
+function est(t){
+ const days=t.sd&&t.ed?Math.max(1,dayDiff(t.sd,t.ed)+1):1,nights=Math.max(0,days-1);
+ const r={tr:0,pd:0,ml:0,lg:0,etc:0,b:{},days,nights,capPd:0,capMl:0,capLg:0};
+ if(t.kind==='시내'){
+  if(t.dist<=2){r.b.pd='왕복 2km 이하 미지급'}else{const per=t.hrs<4?10000:20000;r.pd=per*days;r.b.pd='시내출장 '+won(per)+'원 × '+days+'일 ('+(t.hrs<4?'4시간 미만':'4시간 이상')+', 1일 1회)'}
+  r.b.tr='시내출장비에 포함';r.capPd=r.pd;
+ }else if(t.kind==='시외'){
+  r.pd=25000*days;r.ml=25000*days;r.b.pd='일비 25,000원 × '+days+'일';r.b.ml='식비 25,000원 × '+days+'일';
+  const lim=LODGE[t.area]||70000;r.lg=lim*nights;r.b.lg=nights?'숙박 한도 '+won(lim)+'원('+t.area+') × '+nights+'박':'숙박 없음';
+  if(t.trans==='자가용'){const eff=EFF[t.fuel]||11.57;r.tr=Math.round(t.dist*t.price/eff);r.b.tr=t.dist+'km × '+won(t.price)+'원/L ÷ '+eff+'km/L ('+t.fuel+')'}
+  else if(t.trans==='임차 차량'){r.tr=0;r.b.tr='렌터카는 출장비가 아닌 임차료로 처리'}
+  else{r.tr=t.fare;r.b.tr=t.trans+' 실비(승차권·영수증)'}
+  r.etc=t.etc;if(r.etc)r.b.etc='통행료·주차료 실비';r.capPd=r.pd;r.capMl=r.ml;r.capLg=r.lg;
+ }else{r.tr=t.fare;r.etc=t.etc;r.b.tr='국외출장: 허용 근거·사전 승인 확인 후 별도 산정'}
+ r.sum=r.tr+r.pd+r.ml+r.lg+r.etc;return r}
+function renderEst(){
+ const t=tripInput(),hide=(el,v)=>{if(el.hidden!==v)el.hidden=v};
+ for(const el of $('tr-form').querySelectorAll('[data-k]'))hide(el,el.dataset.k!==t.kind);
+ for(const el of $('tr-form').querySelectorAll('[data-t]'))hide(el,!el.dataset.t.split(' ').includes(t.trans)||t.kind==='시내');
+ for(const el of $('tr-form').querySelectorAll('[data-k2]'))if(!el.dataset.t)hide(el,!el.dataset.k2.split(' ').includes(t.kind));
+ const r=est(t);setText($('tr-sum'),won(r.sum)+'원');
+ const rows=[['교통비',r.tr,r.b.tr],['일비',r.pd,r.b.pd],['식비',r.ml,r.b.ml],['숙박비',r.lg,r.b.lg],['통행료·주차료',r.etc,r.b.etc]].filter(x=>x[1]||x[2]);
+ setHTML($('tr-calc'),rows.map(([k,v,b])=>'<tr><td>'+esc(k)+'<div class="note">'+esc(b||'')+'</div></td><td class="n">'+won(v)+'원</td></tr>').join('')+'<tr class="sum"><td>합계</td><td class="n">'+won(r.sum)+'원</td></tr>');
+ setText($('tr-hint'),t.kind==='시내'?'같은 날 시내·시외를 함께 다녀오면 일비 20,000원 1회만 지급합니다.':t.kind==='국외'?'보조금으로 국외출장을 추진할 때는 해당 사업의 허용 근거와 사전 승인을 먼저 확인합니다.':'동승자 교통비는 지급하지 않으며, 같은 목적이면 차량 1대가 원칙입니다.');
+}
+$('tr-form').addEventListener('input',renderEst);$('tr-form').addEventListener('change',renderEst);
+$('tr-form').onsubmit=async e=>{e.preventDefault();const t=tripInput();if(t.ed<t.sd)return msg('복귀일이 출발일보다 빠릅니다.',1);
+ if(!$('tr-proj').value)return msg('설정에서 사업을 먼저 등록해 주세요.',1);
+ const v={...t,proj:$('tr-proj').value,purpose:$('tr-purpose').value.trim(),place:$('tr-place').value.trim(),comp:$('tr-comp').value.trim(),st:$('tr-st').value,et:$('tr-et').value,sched:$('tr-sched').value.trim(),task:$('tr-task').value.trim()};
+ try{await run('addTrip',v,S.month);e.target.reset();setDefaults();renderEst();msg('출장 신청을 올렸습니다.'+(overlap(S.leaves,S.uid,v.sd,v.ed)?' 같은 기간에 휴가·외출 건이 있으니 일정을 확인해 주세요.':''))}catch(er){}};
+function renderTrip(){
+ fillProjSel($('tr-proj'));const mine=!isAppr();setText($('tr-list-title'),mine?'내 출장 내역':'전체 출장 내역');
+ const ts=S.trips.filter(t=>!mine||t.uid===S.uid).sort((a,b)=>b.sd.localeCompare(a.sd));
+ setHTML($('tr-list'),ts.length?ts.map(t=>{const rep=t.rep,own=t.uid===S.uid;
+  return '<div class="item"><div class="h"><span>'+esc(nameOf(t.uid))+' · '+esc(t.kind)+' · '+esc(t.place)+'</span>'+chip(t.status)+'</div><div class="d">'+esc(dot(t.sd))+(t.ed!==t.sd?' ~ '+esc(dot(t.ed)):'')+' · '+esc(t.purpose)+' · 예상 '+won(t.estSum)+'원'+(rep?'<br>복명·정산 '+esc(rep.status)+' · 정산 차액 '+won(rep.diff)+'원':'')+(t.memo?'<br>처리 의견: '+esc(t.memo):'')+(rep?.memo?'<br>정산 의견: '+esc(rep.memo):'')+'</div><div class="acts"><button class="ghost" data-t7="'+esc(t.id)+'">서식 07 (.docx)</button>'
+  +(rep?'<button class="ghost" data-t8="'+esc(t.id)+'">서식 08 (.docx)</button>':'')
+  +(own&&t.status==='승인'&&(!rep||rep.status==='반려')?'<button data-rp="'+esc(t.id)+'">복명·정산 작성</button>':'')
+  +(own&&t.status==='신청'?'<button class="ghost" data-tdel="'+esc(t.id)+'">신청 취소</button>':'')+'</div></div>'}).join(''):'<p class="note">출장 내역이 없습니다.</p>');
+}
+$('tr-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=id=>S.trips.find(x=>x.id===id);
+ if(b.dataset.t7){const t=f(b.dataset.t7);if(t)docTrip(t)}
+ if(b.dataset.t8){const t=f(b.dataset.t8);if(t)docReport(t)}
+ if(b.dataset.tdel){try{await run('delTrip',b.dataset.tdel,S.month);msg('출장 신청을 취소했습니다.')}catch(er){}}
+ if(b.dataset.rp){const t=f(b.dataset.rp);if(!t)return;S.rpTrip=t.id;const r=t.rep,E=t.est||{};
+  $('rp-title').textContent='복명·정산 · '+t.place+' ('+dot(t.sd)+')';
+  $('rp-result').value=r?.result||'';$('rp-follow').value=r?.follow||'';
+  const it=r?.items||{tr:[E.tr],pd:[E.pd],ml:[E.ml],lg:[(E.lg||0)+(E.etc||0)]};
+  for(const k of['tr','pd','ml','lg']){$('rp-c-'+k).value=it[k]?.[0]??'';$('rp-p-'+k).value=it[k]?.[1]??0}
+  for(let i=1;i<=4;i++)$('rp-e'+i).checked=!!r?.evid?.[i-1];
+  $('rp-form').hidden=false;calcRep();$('rp-result').focus()}});
+function repCalc(t,c,p){
+ const E=t.est||{},o={rows:{},warn:[],diff:0};
+ const cap={pd:t.kind==='국외'?null:E.capPd,ml:t.kind==='국외'?null:E.capMl,lg:t.kind==='시외'?(E.capLg||0)+(E.etc||0):null,tr:null};
+ const names={tr:'교통비',pd:'일비',ml:'식비',lg:'숙박·기타'};
+ for(const k of['tr','pd','ml','lg']){const claim=Math.max(0,+c[k]||0),paid=Math.max(0,+p[k]||0);let ok=claim,b='';
+  if(cap[k]!=null&&claim>cap[k]){ok=cap[k];o.warn.push(names[k]+' 청구액이 기준('+won(cap[k])+'원)을 넘어 '+won(claim-cap[k])+'원은 정산하지 않습니다.');b='기준 초과 '+won(claim-cap[k])+'원 불인정'}
+  const s=ok-paid;o.rows[k]={claim,paid,set:s,b};o.diff+=s}
+ if(t.kind==='시외'&&E.nights)o.warn.push('숙박은 1박 한도 내 실비이며 숙박 영수증이 필요합니다.');
+ return o}
+function calcRep(){const t=S.trips.find(x=>x.id===S.rpTrip);if(!t)return;const c={},p={};
+ for(const k of['tr','pd','ml','lg']){c[k]=$('rp-c-'+k).value;p[k]=$('rp-p-'+k).value}
+ const o=repCalc(t,c,p);for(const k in o.rows)setText($('rp-s-'+k),won(o.rows[k].set)+'원');
+ setText($('rp-warn'),o.warn.join(' '));setText($('rp-diff'),(o.diff<0?'반납 ':o.diff>0?'추가 지급 ':'')+won(Math.abs(o.diff))+'원');return{o,c,p}}
+$('rp-form').addEventListener('input',calcRep);
+$('rp-cancel').onclick=()=>{$('rp-form').hidden=true;S.rpTrip=null};
+$('rp-form').onsubmit=async e=>{e.preventDefault();const id=S.rpTrip;if(!id)return;const{c,p}=calcRep();
+ try{await run('submitRep',id,{result:$('rp-result').value.trim(),follow:$('rp-follow').value.trim(),claim:c,paid:p,evid:[1,2,3,4].map(i=>$('rp-e'+i).checked)},S.month);$('rp-form').hidden=true;S.rpTrip=null;msg('복명·정산을 제출했습니다.')}catch(er){}};
+
+/* ---------- 투입시간 (서식 09) ---------- */
+function renderHours(){
+ $('h-month').value=S.month;S.hMem=fillMemSel($('h-mem'),S.hMem);fillProjSel($('h-proj'));const u=S.hMem;
+ const tb=$('h-table').tBodies[0];
+ const list=S.hrs.filter(h=>h.uid===u).sort((a,b)=>(a.date+a.s).localeCompare(b.date+b.s));
+ const byDay={};for(const h of list)byDay[h.date]=(byDay[h.date]||0)+h.min;
+ const canDel=u===S.uid||isAppr();
+ setHTML(tb,list.length?list.map(h=>{const a=S.att[u+'|'+h.date],w=workMin(a);let wn='';
+  if(w==null)wn='근무기록 없음';else if(byDay[h.date]>w)wn='이날 근무 '+hfmt(w)+' 초과';
+  return '<tr><td>'+esc(h.date.slice(5).replace('-','.'))+' ('+WD[pd(h.date).getDay()]+')'+(wn?'<div class="warn">'+esc(wn)+'</div>':'')+'</td><td>'+esc(h.proj+(h.fund?' ('+h.fund+')':''))+'</td><td>'+esc(h.task)+'</td><td>'+esc(h.s)+'~'+esc(h.e)+'</td><td class="n">'+hfmt(h.min)+'</td><td>'+(canDel?'<button class="ghost" data-hdel="'+esc(h.id)+'" style="min-height:36px;padding:4px 10px">삭제</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="note">이 달의 투입시간 기록이 없습니다.</td></tr>');
+ renderAgg(list)}
+function agg(list){const m={};let tot=0;for(const h of list){const k=h.proj+(h.fund?' ('+h.fund+')':'');m[k]=(m[k]||0)+h.min;tot+=h.min}return{m,tot}}
+function renderAgg(list){const{m,tot}=agg(list||S.hrs.filter(h=>h.uid===S.hMem));const pay=+$('h-pay').value||0;const ks=Object.keys(m);
+ setHTML($('h-agg').tBodies[0],ks.length?ks.map(k=>{const r=tot?m[k]/tot:0;return '<tr><td>'+esc(k)+'</td><td class="n">'+hfmt(m[k])+'</td><td class="n">'+(r*100).toFixed(1)+'%</td><td class="n">'+(pay?won(pay*r):'')+'</td></tr>'}).join('')+'<tr><td><b>합계</b></td><td class="n"><b>'+hfmt(tot)+'</b></td><td class="n">100%</td><td class="n">'+(pay?won(pay):'')+'</td></tr>':'<tr><td colspan="4" class="note">집계할 기록이 없습니다.</td></tr>')}
+$('h-pay').oninput=()=>renderAgg();
+$('h-month').onchange=e=>{if(e.target.value){S.month=e.target.value;run('data',S.month).catch(()=>{})}};
+$('h-mem').onchange=e=>{S.hMem=e.target.value;renderHours()};
+$('h-form').onsubmit=async e=>{e.preventDefault();if(!$('h-proj').value)return msg('설정에서 사업을 먼저 등록해 주세요.',1);
+ const s=$('h-s').value,en=$('h-e').value;if(!(mins(en)>mins(s)))return msg('종료 시각이 시작 시각보다 늦어야 합니다.',1);
+ try{await run('addHrs',{date:$('h-date').value,proj:$('h-proj').value,task:$('h-task').value.trim(),s,e:en},S.month);$('h-task').value='';$('h-s').value=en;msg('투입시간을 추가했습니다.')}catch(er){}};
+$('h-table').addEventListener('click',async e=>{const b=e.target.closest('[data-hdel]');if(!b)return;try{await run('delHrs',b.dataset.hdel,S.month)}catch(er){}});
+
+/* ---------- 결재함 ---------- */
+function pending(){const out=[];
+ for(const l of S.leaves)if(l.status==='신청')out.push({k:'leave',id:l.id,t:'휴가·외출',who:l.uid,s:l.kind+' '+l.amt+l.unit+' · '+dot(l.sd)+' '+l.st+' ~ '+dot(l.ed)+' '+l.et+(l.reason?' · '+l.reason:'')+(l.hand?' · 대행 '+l.hand:''),w:overlap(S.trips,l.uid,l.sd,l.ed)?'같은 기간에 출장 건이 있습니다.':''});
+ for(const t of S.trips){if(t.status==='신청')out.push({k:'trip',id:t.id,t:'출장 신청',who:t.uid,s:t.kind+' · '+t.place+' · '+dot(t.sd)+(t.ed!==t.sd?' ~ '+dot(t.ed):'')+' · '+t.purpose+' · 예상 '+won(t.estSum)+'원',w:overlap(S.leaves,t.uid,t.sd,t.ed)?'같은 기간에 휴가·외출 건이 있습니다.':''});
+  if(t.rep?.status==='신청')out.push({k:'rep',id:t.id,t:'복명·정산',who:t.uid,s:t.place+' · '+dot(t.sd)+' · 정산 차액 '+won(t.rep.diff)+'원 · '+t.rep.result,w:''})}
+ return out}
+function renderInbox(){
+ const p=isAppr()?pending():[];setText($('ib-count'),p.length?String(p.length):'');
+ const box=$('ib-list');if(box.contains(document.activeElement))return;
+ if(!isAppr()){setHTML(box,'<p class="note">승인권자로 지정된 사람만 결재할 수 있습니다.</p>');return}
+ setHTML(box,p.length?p.map(x=>'<div class="item"><div class="h"><span>'+esc(x.t)+' · '+esc(nameOf(x.who))+'</span><span class="chip s">대기</span></div><div class="d">'+esc(x.s)+'</div>'+(x.w?'<div class="warn">'+esc(x.w)+'</div>':'')+'<div class="acts" style="align-items:center"><input id="ib-m-'+esc(x.k+x.id)+'" placeholder="처리 의견(선택)" style="flex:1 1 200px;min-height:40px"><button data-ap="1" data-k="'+x.k+'" data-id="'+esc(x.id)+'">승인</button><button class="ghost" data-ap="0" data-k="'+x.k+'" data-id="'+esc(x.id)+'">반려</button></div></div>').join(''):'<p class="note">대기 중인 결재가 없습니다.</p>');
+}
+$('ib-list').addEventListener('click',async e=>{const b=e.target.closest('button[data-ap]');if(!b)return;
+ const st=b.dataset.ap==='1'?'승인':'반려',k=b.dataset.k,id=b.dataset.id,memo=($('ib-m-'+k+id)?.value||'').trim();
+ b.blur();try{document.activeElement?.blur();await run('decide',k,id,st,memo,S.month);msg(st+' 처리했습니다.')}catch(er){}});
+
+/* ---------- 설정 ---------- */
+function renderSetup(){
+ const c=S.cfg,ap=isAppr();$('s-form').hidden=!ap;$('s-mem-box').hidden=!ap;
+ if(ap){
+  if(!$('s-form').contains(document.activeElement)){$('s-org').value=c.org;$('s-unit').value=c.unit;$('s-join').value=c.joinCode||''}
+  if(!S.draftProjs)S.draftProjs=(c.projects||[]).map(p=>({name:p.name,fund:p.fund}));
+  if(!S.draftAppr)S.draftAppr=Object.keys(S.members).filter(u=>S.members[u].approver);
+  setHTML($('s-projs'),S.draftProjs.length?S.draftProjs.map((p,i)=>'<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>'+esc(projLabel(p))+'</span><button type="button" class="ghost" data-pdel="'+i+'" style="min-height:36px;padding:4px 10px">빼기</button></div>').join(''):'<p class="note">등록된 사업이 없습니다. 출장 신청과 투입시간에서 고를 사업을 추가해 주세요.</p>');
+  const ids=Object.keys(S.members);
+  setHTML($('s-appr'),ids.map(u=>'<label style="display:flex;gap:8px;align-items:center;color:var(--ink);min-height:40px"><input type="checkbox" data-appr="'+esc(u)+'" style="width:22px;min-height:22px"'+(S.draftAppr.includes(u)?' checked':'')+'>'+esc(nameOf(u))+' · '+esc(posOf(u))+'</label>').join(''));
+  if(!$('s-mem').contains(document.activeElement))setHTML($('s-mem'),ids.filter(u=>u!==S.uid).map(u=>'<div class="item" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 120px">'+esc(nameOf(u))+'</span><input id="rp-pin-'+esc(u)+'" type="password" inputmode="numeric" maxlength="4" placeholder="새 PIN" style="width:110px;min-height:40px" autocomplete="off"><button type="button" class="ghost" data-pinreset="'+esc(u)+'" style="min-height:40px">초기화</button></div>').join('')||'<p class="note">다른 직원이 없습니다.</p>');
+ }
+ if(me()&&!$('me-form').contains(document.activeElement)){$('me-name').value=me().name;$('me-pos').value=me().pos}
+}
+$('s-padd').onclick=()=>{const n=$('s-pname').value.trim();if(!n)return;S.draftProjs.push({name:n,fund:$('s-pfund').value.trim()});$('s-pname').value='';$('s-pfund').value='';renderSetup()};
+$('s-projs').addEventListener('click',e=>{const b=e.target.closest('[data-pdel]');if(!b)return;S.draftProjs.splice(+b.dataset.pdel,1);renderSetup()});
+$('s-appr').addEventListener('change',e=>{const u=e.target.dataset.appr;if(!u)return;S.draftAppr=S.draftAppr.filter(x=>x!==u);if(e.target.checked)S.draftAppr.push(u)});
+$('s-form').onsubmit=async e=>{e.preventDefault();
+ try{await run('saveCfg',{org:$('s-org').value.trim(),unit:$('s-unit').value.trim(),joinCode:$('s-join').value.trim(),projects:S.draftProjs,approvers:S.draftAppr},S.month);S.draftProjs=null;S.draftAppr=null;renderSetup();msg('설정을 저장했습니다.')}catch(er){}};
+$('me-form').onsubmit=async e=>{e.preventDefault();const pin=$('me-pin').value;
+ try{await run('saveMe',{name:$('me-name').value.trim(),pos:$('me-pos').value.trim(),pin},S.month);$('me-pin').value='';msg(pin?'내 정보와 PIN을 바꿨습니다.':'내 정보를 저장했습니다.')}catch(er){}};
+$('s-mem').addEventListener('click',async e=>{const b=e.target.closest('[data-pinreset]');if(!b)return;const u=b.dataset.pinreset,inp=$('rp-pin-'+u);
+ if(!/^\d{4}$/.test(inp.value))return msg('새 PIN을 숫자 4자리로 입력해 주세요.',1);
+ try{await run('resetPin',u,inp.value,S.month);inp.value='';msg(nameOf(u)+' PIN을 초기화했습니다. 본인에게 알려 주세요.')}catch(er){}});
+
+/* ---------- 화면 전환 ---------- */
+const VIEWS=['today','work','leave','trip','hours','inbox','setup'];
+function route(v){S.view=VIEWS.includes(v)?v:'today';
+ for(const x of VIEWS)$('v-'+x).classList.toggle('on',x===S.view);
+ for(const a of $('tabs').querySelectorAll('a')){if(a.getAttribute('href')==='#'+S.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
+$('tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();route(a.getAttribute('href').slice(1));window.scrollTo(0,$('top').offsetHeight)});
+route('today');
+function renderAll(){if(!S.me)return;renderTop();renderToday();renderWork();renderLeave();renderTrip();renderHours();renderInbox();renderSetup();renderEst()}
+function setDefaults(){const d=TODAY();for(const id of['lv-sd','lv-ed','tr-sd','tr-ed','h-date'])if(!$(id).value)$(id).value=d}
+setDefaults();renderEst();
+
+/* ---------- 서식 (.docx) ---------- */
+const XE=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FONT='맑은 고딕';
+function wr(t,o={}){return '<w:r><w:rPr><w:rFonts w:ascii="'+FONT+'" w:eastAsia="'+FONT+'" w:hAnsi="'+FONT+'"/>'+(o.b?'<w:b/>':'')+'<w:sz w:val="'+(o.sz||10)*2+'"/><w:szCs w:val="'+(o.sz||10)*2+'"/></w:rPr><w:t xml:space="preserve">'+XE(t)+'</w:t></w:r>'}
+function wp(t,o={}){const ls=String(t??'').split('\n');return '<w:p><w:pPr><w:spacing w:before="'+(o.bf||0)+'" w:after="'+(o.af||0)+'" w:line="264" w:lineRule="auto"/>'+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+ls.map((l,i)=>(i?'<w:r><w:br/></w:r>':'')+wr(l,o)).join('')+'</w:p>'}
+function wt(widths,rows,o={}){
+ const tw=widths.reduce((a,b)=>a+b,0);
+ const B='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s=>'<w:'+s+' w:val="single" w:sz="4" w:space="0" w:color="333333"/>').join('')+'</w:tblBorders>';
+ let x='<w:tbl><w:tblPr><w:tblW w:w="'+tw+'" w:type="dxa"/>'+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+B+'<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>';
+ for(const row of rows){const cells=row.c||row;let gi=0;
+  x+='<w:tr>'+(row.h?'<w:trPr><w:trHeight w:val="'+row.h+'"/></w:trPr>':'');
+  for(const c0 of cells){const c=typeof c0==='object'&&c0!==null?c0:{t:c0};const sp=c.s||1;const w=widths.slice(gi,gi+sp).reduce((a,b)=>a+b,0);gi+=sp;
+   x+='<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(sp>1?'<w:gridSpan w:val="'+sp+'"/>':'')+(c.vm?'<w:vMerge'+(c.vm==='r'?' w:val="restart"':'')+'/>':'')+(c.l?'<w:shd w:val="clear" w:color="auto" w:fill="EEF2F6"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+wp(c.t,{b:c.l||c.b,jc:c.jc||(c.l?'center':undefined),sz:c.sz||10})+'</w:tc>'}
+  x+='</w:tr>'}
+ return x+'</w:tbl>'}
+const L=t=>({t,l:1});
+function head(no,cat,title,writer){
+ return wp('서식 '+no+'  /  '+cat,{sz:9})+wp(title,{b:1,sz:18,jc:'center',bf:120,af:200})
+ +wt([700,1300,1300,1300],[[{t:'결재',l:1,vm:'r'},L('담당'),L('검토'),L('승인')],{h:760,c:[{t:'',vm:'c'},{t:writer,jc:'center'},'','']},[{t:'',vm:'c'},L('성명 / 서명'),{t:'',s:2}]],{jc:'right'})+wp('',{af:60})}
+function foot(n){return wp('',{af:40})+wp('※ '+n,{sz:9})}
+function box(opts,sel){return opts.map(o=>(o===sel?'■ ':'□ ')+o).join('   ')}
+const fnd=s=>String(s).replace(/[^\p{L}\p{N} ._-]/gu,'');
+const docNo=(p,x)=>p+'-'+(x.created||'').slice(2,10).replace(/-/g,'')+'-'+String(x.id).slice(-4).toUpperCase();
+async function save(name,body,ym){
+ if(!window.JSZip)return msg('서식 생성 도구를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.',1);
+ const z=new JSZip();
+ z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>');
+ msg('서식을 만드는 중입니다…');
+ const b64=await z.generateAsync({type:'base64'}),blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){}
+ try{const r=await run('saveDoc',name,b64,ym);msg(name+' 파일을 내려받고 드라이브 '+r.folder+' 폴더에 보관했습니다.',0,r.url)}catch(e){}
+}
+function docLeave(l){const u=l.uid;
+ let b=head('06','복무관리','휴가·외출 신청서',nameOf(u));
+ b+=wt([1500,3319,1500,3319],[[L('작성일'),dot((l.created||'').slice(0,10)),L('작성자'),nameOf(u)],[L('관리번호'),docNo('휴가',l),L('소속·직위'),S.cfg.unit+' · '+posOf(u)]])+wp('',{af:60});
+ b+=wt([2200,7438],[[L('신청자 / 직위'),nameOf(u)+' / '+posOf(u)],[L('구분'),box(['연차','반차','병가','기타휴가','외출·조퇴','기타'],l.kind)],[L('기간 / 소요시간'),dot(l.sd)+' '+l.st+' ~ '+dot(l.ed)+' '+l.et+'  /  '+l.amt+l.unit],[L('연락처(필요 시)'),l.contact],{h:700,c:[L('신청 사유(필요한 범위)'),l.reason]},[L('업무 인수인계 / 대행자'),l.hand],[L('첨부서류(필요 시)'),l.att],{h:700,c:[L('승인·변경 사항'),l.status==='신청'?'':(dot(l.at)+' '+l.by+' '+l.status+(l.memo?' ('+l.memo+')':''))]}]);
+ b+=foot('법령상 휴가·휴직 등 권리를 부당하게 제한하지 않으며, 민감한 개인정보는 필요한 범위에서만 처리한다.');
+ save(fnd('서식06_휴가외출신청서_'+nameOf(u)+'_'+l.sd.replace(/-/g,''))+'.docx',b,l.sd.slice(0,7))}
+function docTrip(t){const u=t.uid,E=t.est||{},bb=E.b||{};
+ let b=head('07','복무관리','출장신청서',nameOf(u));
+ b+=wt([1500,3319,1500,3319],[[L('사업명'),t.proj+(t.fund?' ('+t.fund+')':''),L('문서번호'),docNo('출장',t)],[L('작성일'),dot((t.created||'').slice(0,10)),L('작성자'),nameOf(u)]])+wp('',{af:60});
+ b+=wt([2200,7438],[[L('출장자 / 동행자'),nameOf(u)+' ('+posOf(u)+')'+(t.comp?' / '+t.comp:'')],[L('출장구분'),box(['시내','시외','국외'],t.kind)+'    /   재원: '+(t.fund||'')],[L('출장 목적'),t.purpose],[L('장소·방문기관'),t.place],[L('출장 기간 / 이동시간'),dot(t.sd)+' '+t.st+' ~ '+dot(t.ed)+' '+t.et+(t.dist?'  /  왕복 '+t.dist+'km':'')+(t.kind==='시내'&&t.hrs?', '+t.hrs+'시간':'')],[L('교통수단'),box(['대중교통','자가용','임차 차량','기타'],t.trans)],{h:900,c:[L('주요 일정 및 업무'),t.sched]},[L('관련 사업·과업'),t.task]])+wp('',{af:60});
+ b+=wp('예상 여비 (원)',{b:1,af:60});
+ b+=wt([2000,5438,2200],[[L('항목'),L('산출근거'),L('예상금액')],['교통비',bb.tr||'',{t:won(E.tr),jc:'right'}],['일비·식비',[bb.pd,bb.ml].filter(Boolean).join(', '),{t:won((E.pd||0)+(E.ml||0)),jc:'right'}],['숙박비 및 기타',[bb.lg,bb.etc].filter(Boolean).join(', '),{t:won((E.lg||0)+(E.etc||0)),jc:'right'}],[L('합계'),'',{t:won(E.sum),jc:'right',b:1}]]);
+ if(t.status!=='신청')b+=wp('',{af:40})+wp('처리: '+dot(t.at)+' '+t.by+' '+t.status+(t.memo?' ('+t.memo+')':''),{sz:9});
+ b+=foot('보조금으로 국외출장을 추진할 경우 해당 사업의 허용 근거 및 사전 승인 여부를 먼저 확인한다.');
+ save(fnd('서식07_출장신청서_'+nameOf(u)+'_'+t.sd.replace(/-/g,''))+'.docx',b,t.sd.slice(0,7))}
+function docReport(t){const u=t.uid,r=t.rep;if(!r)return;const it=r.items||{};
+ let b=head('08','복무관리','출장복명서 및 여비정산서',nameOf(u));
+ b+=wt([1500,3319,1500,3319],[[L('사업명'),t.proj+(t.fund?' ('+t.fund+')':''),L('문서번호'),docNo('복명',t)],[L('작성일'),dot(r.date),L('작성자'),nameOf(u)]])+wp('',{af:60});
+ b+=wt([2200,7438],[[L('출장자 / 승인번호'),nameOf(u)+' / '+docNo('출장',t)],[L('기간 / 장소'),dot(t.sd)+' ~ '+dot(t.ed)+' / '+t.place],{h:1400,c:[L('출장 결과 및 협의사항'),r.result]},[L('후속조치 / 담당자'),r.follow]])+wp('',{af:60});
+ b+=wp('여비 정산 (원)',{b:1,af:60});
+ const nm={tr:'교통비',pd:'일비',ml:'식비',lg:'숙박·기타'},E=t.est?.b||{};
+ const basis={tr:E.tr,pd:E.pd,ml:E.ml,lg:[E.lg,E.etc].filter(Boolean).join(', ')};
+ let sc=0,sp=0,ss=0;const rows=[[L('항목'),L('청구액'),L('기지급·타기관 부담'),L('정산액'),L('증빙·산출근거')]];
+ for(const k of['tr','pd','ml','lg']){const x=it[k]||[0,0,0,''];sc+=+x[0]||0;sp+=+x[1]||0;ss+=+x[2]||0;rows.push([nm[k],{t:won(x[0]),jc:'right'},{t:won(x[1]),jc:'right'},{t:won(x[2]),jc:'right'},[basis[k],x[3]].filter(Boolean).join(' / ')])}
+ rows.push([L('합계'),{t:won(sc),jc:'right',b:1},{t:won(sp),jc:'right',b:1},{t:won(ss),jc:'right',b:1},'']);
+ b+=wt([1500,1600,1900,1600,3038],rows)+wp('',{af:60});
+ b+=wt([2200,7438],[[L('첨부증빙'),['출장명령·승인자료','영수증','결과자료','기타'].map((o,i)=>(r.evid?.[i]?'■ ':'□ ')+o).join('   ')],[L('반납 / 추가 지급'),'정산 차액: '+(r.diff<0?'반납 ':r.diff>0?'추가 지급 ':'')+won(Math.abs(r.diff))+' 원 / 처리일: '+(r.status==='신청'?'':dot(r.at))]]);
+ b+=foot('중복 보전 비용과 사업과 무관한 지출은 제외하고 해당 사업 여비 기준 및 증빙 기준에 따라 정산한다.');
+ save(fnd('서식08_출장복명서_여비정산서_'+nameOf(u)+'_'+t.sd.replace(/-/g,''))+'.docx',b,t.sd.slice(0,7))}
+$('w-doc').onclick=()=>{const u=S.wMem;if(!u)return;
+ let b=head('05','복무관리','근무상황부',nameOf(u));const days=monthDays(S.month),last=days[days.length-1];
+ b+=wt([1500,3319,1500,3319],[[L('작성일'),dot(TODAY()),L('작성자'),nameOf(u)],[L('관리번호'),'근무-'+S.month.replace('-',''),L('소속·직위'),S.cfg.unit+' · '+posOf(u)]])+wp('',{af:60});
+ b+=wt([2200,7438],[[L('성명 / 직위'),nameOf(u)+' / '+posOf(u)],[L('기록기간'),dot(days[0])+' ~ '+dot(last)]])+wp('',{af:60});
+ b+=wp('근무 기록',{b:1,af:60});
+ const rows=[[L('일자'),L('출근'),L('퇴근'),L('휴게'),L('시간외'),L('근태·외근·출장 / 주요업무'),L('확인')]];let work=0,ot=0,n=0;
+ for(const d of days){const a=S.att[u+'|'+d],wd=pd(d).getDay(),off=wd===0||wd===6,fl=dayFlags(u,d);if(off&&!a&&!fl)continue;
+  const w=workMin(a),o=otMin(a,d);if(w!=null){work+=w;ot+=o;n++}
+  rows.push([{t:d.slice(5).replace('-','.')+'('+WD[wd]+')',jc:'center',sz:9},{t:a?.in||'',jc:'center',sz:9},{t:a?.out||'',jc:'center',sz:9},{t:a?a.brk+'분':'',jc:'center',sz:9},{t:o?hfmt(o):'',jc:'center',sz:9},{t:[fl,a?.note,a?.manual?'(수기)':''].filter(Boolean).join(' / '),sz:9},{t:a?.ok?'확인':'',jc:'center',sz:9}])}
+ b+=wt([1250,850,850,850,850,4088,900],rows);
+ b+=wt([2200,7438],[{h:600,c:[L('합계·특이사항'),'근무일 '+n+'일, 총 근무 '+hfmt(work)+', 시간외·휴일 '+hfmt(ot)]}]);
+ b+=foot('누락 기간은 같은 서식을 추가하여 작성한다. 실제 출퇴근 및 휴게·시간외 근무시간을 기록하고 휴가·출장 등 승인사항과 대조한다.');
+ save(fnd('서식05_근무상황부_'+nameOf(u)+'_'+S.month.replace('-',''))+'.docx',b,S.month)};
+$('h-doc').onclick=()=>{const u=S.hMem;if(!u)return;const list=S.hrs.filter(h=>h.uid===u).sort((a,b)=>(a.date+a.s).localeCompare(b.date+b.s));const days=monthDays(S.month);
+ let b=head('09','복무관리','사업별 업무·투입시간 관리표',nameOf(u));
+ b+=wt([1500,3319,1500,3319],[[L('작성일'),dot(TODAY()),L('작성자'),nameOf(u)],[L('관리번호'),'투입-'+S.month.replace('-',''),L('소속·직위'),S.cfg.unit+' · '+posOf(u)]])+wp('',{af:60});
+ b+=wt([2200,7438],[[L('직원명 / 직위'),nameOf(u)+' / '+posOf(u)],[L('기록기간'),dot(days[0])+' ~ '+dot(days[days.length-1])]])+wp('',{af:60});
+ const rows=[[L('일자'),L('사업명·재원'),L('실제 수행업무'),L('시작·종료'),L('투입시간'),L('확인')]];
+ for(const h of list)rows.push([{t:h.date.slice(5).replace('-','.'),jc:'center',sz:9},{t:h.proj+(h.fund?' ('+h.fund+')':''),sz:9},{t:h.task,sz:9},{t:h.s+'~'+h.e,jc:'center',sz:9},{t:hfmt(h.min),jc:'center',sz:9},'']);
+ if(!list.length)rows.push(['','','','','','']);
+ b+=wt([1000,2300,3138,1300,1100,800],rows)+wp('',{af:60});
+ b+=wp('사업별 집계 및 배분',{b:1,af:60});
+ const{m,tot}=agg(list),pay=+$('h-pay').value||0;const ar=[[L('사업명·재원'),L('누적시간'),L('배분율·산출근거'),L('배분액(원)')]];
+ for(const k in m){const r=tot?m[k]/tot:0;ar.push([k,{t:hfmt(m[k]),jc:'center'},(r*100).toFixed(1)+'% ('+hfmt(m[k])+' ÷ '+hfmt(tot)+')',{t:pay?won(pay*r):'',jc:'right'}])}
+ ar.push([L('합계'),{t:hfmt(tot),jc:'center',b:1},'100%',{t:pay?won(pay):'',jc:'right',b:1}]);
+ b+=wt([3000,1600,3038,2000],ar);
+ b+=foot('투입시간과 근무상황부를 대조하며, 인력 공동투입은 각 사업에서 허용된 경우에 한한다. 동일 업무·비용의 중복 청구를 금한다.');
+ save(fnd('서식09_사업별투입시간관리표_'+nameOf(u)+'_'+S.month.replace('-',''))+'.docx',b,S.month)};
+
+/* ---------- 앱 설치 ---------- */
+let deferredPrompt=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(!standalone)$('install').hidden=false});
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(isIOS&&!standalone)$('install').hidden=false;
+$('install').onclick=async()=>{
+ if(deferredPrompt){deferredPrompt.prompt();const c=await deferredPrompt.userChoice;deferredPrompt=null;if(c.outcome==='accepted')$('install').hidden=true;return}
+ if(isIOS)return msg('사파리 아래쪽 공유 버튼(네모에 위쪽 화살표)을 누르고 "홈 화면에 추가"를 고르면 앱으로 설치됩니다.');
+ msg('크롬 오른쪽 위 메뉴(점 세 개)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.')};
+addEventListener('appinstalled',()=>{$('install').hidden=true;msg('앱을 설치했습니다. 홈 화면 아이콘으로 여세요.')});
+if('serviceWorker' in navigator&&!window.google?.script)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- 시작·자동 새로고침 ---------- */
+if(S.tok)run('data',S.month).catch(()=>{});else showLogin();
+setInterval(()=>{const ae=document.activeElement;if(S.tok&&S.me&&!S.busy&&document.visibilityState==='visible'&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))call('data',S.tok,S.month).then(p=>{if(p&&p.me)apply(p)}).catch(()=>{})},60000);
+}
+</script>
+</body>
+</html>
